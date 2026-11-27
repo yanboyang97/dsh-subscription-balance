@@ -4,6 +4,22 @@ All notable changes to this plugin are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## 1.6.1 — 2026-11-27
+
+### Fixed
+
+- Local usage and estimates now follow DSH's disjoint `TokenUsage` contract.
+  `usage.inputTokens` is uncached input only, so the plugin no longer subtracts
+  `cacheReadTokens` from it a second time: 1,000 uncached plus 4,000 cache-read
+  tokens were recorded as 0 uncached and 1,000 cached, and are now recorded as
+  1,000 uncached and 4,000 cached.
+- Cache writes are recorded as their own bucket (`cacheWriteTokens`) instead of
+  being folded into the uncached input count or dropped.
+- The long-context price tier is decided by the full prompt — uncached input
+  plus cache reads and writes — rather than by the uncached bucket alone.
+  Cache-write tokens are priced at the uncached input price; a provider-specific
+  write premium is still not modeled.
+
 ## 1.6.0 — 2026-11-10
 
 First public release. Published as `dsh-subscription-balance`; earlier builds

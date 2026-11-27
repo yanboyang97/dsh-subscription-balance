@@ -16,8 +16,8 @@ instead of typing an npm command.
 3. Paste the index URL above.
 
 The market reads the file with the format-1 validator
-(`@deepseek-ai/dsh-plugin-market-index`) and installs
-`dsh-subscription-balance@1.6.0` from npm after checking `engines.dsh`.
+(`@deepseek-ai/dsh-plugin-market-index`) and installs the newest listed
+`dsh-subscription-balance` version from npm after checking `engines.dsh`.
 
 ## Publishing an update
 

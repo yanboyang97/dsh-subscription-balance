@@ -138,6 +138,13 @@ aborted or failed requests without a final usage record, and Chinese statutory
 holiday discounts. It is labelled **Estimate** everywhere and never presented as
 an invoice.
 
+Token buckets follow DSH's `TokenUsage` contract: `inputTokens` is uncached
+input only, and cache reads and cache writes are reported separately, as
+disjoint counts. The plugin records the three buckets separately, uses their sum
+as the request's prompt size for the long-context price boundary, prices cache
+reads at `cachedInput`, and bills cache writes at the normal `input` price. A
+provider-specific cache-write premium is not modeled.
+
 ## Provider-neutral estimates
 
 Pricing is data, not provider code:
@@ -163,8 +170,9 @@ pricing[provider][model] = {
 
 OpenAI is the concrete example: with an official direct endpoint, the plugin
 ships the public standard-tier prices for `gpt-5.5-pro`, `gpt-5.6-sol`,
-`gpt-6-astra`, and `gpt-6.1-sol`. Requests above 272K input tokens use the long
-context table. The `gpt-5.6-sol` promotional price is reflected as of
+`gpt-6-astra`, and `gpt-6.1-sol`. Requests whose prompt — uncached input plus
+cache reads and writes — exceeds 272K tokens use the long context table. The
+`gpt-5.6-sol` promotional price is reflected as of
 2026-11-09 (until 2026-11-30). Cache-write premiums, Batch/Flex/Fast/Ultrafast
 tiers, and regional-processing uplifts are not modeled; a proxy or unlisted
 model remains token-only unless you add its prices.
@@ -458,16 +466,18 @@ npm pack --dry-run
 ```
 
 The tests cover Kimi window completeness, legacy/current conflict detection,
-DeepSeek wallet parsing, OpenAI organization-cost parsing, cross-provider usage
-aggregation, per-model usage, structural provider classification, hand-added
-provider sources, price-document validation and precedence, the profile
-config-editor write path, credential-target coverage and write validation, the
-credential-store write route, provider-neutral pricing/estimates, OpenAI
-short/long-context tiers, price/peak math, active source selection, HTTP route
-admission (Connection policy and the same-origin fallback), and client rendering
-of the chip, panel, Settings page, credential entries, OpenAI card, generic usage
-card, price-table card (including the in-place editor), catalog, estimate card,
-and current-conversation resolution.
+DeepSeek wallet parsing, OpenAI organization-cost parsing, disjoint prompt-bucket
+folding from session usage, cross-provider usage aggregation, per-model usage,
+structural provider classification, hand-added provider sources, price-document
+validation and precedence, the profile config-editor write path,
+credential-target coverage and write validation, the credential-store write
+route, provider-neutral pricing/estimates, OpenAI short/long-context tiers
+(including a prompt total assembled from separate buckets), price/peak math,
+active source selection, HTTP route admission (Connection policy and the
+same-origin fallback), and client rendering of the chip, panel, Settings page,
+credential entries, OpenAI card, generic usage card, price-table card (including
+the in-place editor), catalog, estimate card, and current-conversation
+resolution.
 
 ## Release
 
@@ -481,14 +491,14 @@ npm publish --access public
 Then tag and push the repository:
 
 ```sh
-git tag v1.6.0
+git tag v1.6.1
 git push origin main --tags
 ```
 
 To list the release in a plugin market, add `dsh-subscription-balance` to the
 index generator's input, publish the generated `index.json` with its `icons/`
 directory, and point **Plugins → Discover → Add index** at it. The market
-installs `dsh-subscription-balance@1.6.0` after checking `engines.dsh`.
+installs `dsh-subscription-balance@1.6.1` after checking `engines.dsh`.
 
 ## License
 

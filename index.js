@@ -1022,16 +1022,26 @@ function isPeakPrice(price, time) {
 }
 
 function rowCost(price, row) {
+  const cacheHit = token(row.cacheHit)
+  const cacheMiss = token(row.cacheMiss)
+  const cacheWrite = token(row.cacheWrite)
+  // DSH reports the prompt buckets as disjoint counts (uncached input, cache
+  // reads, cache writes), so the request's prompt size is their sum and the
+  // long-context tier is decided by that full prompt — not by one bucket.
+  const promptTokens = cacheHit + cacheMiss + cacheWrite
   const longContext = typeof price.longContextThreshold === 'number'
     && price.longContextThreshold > 0
-    && row.input > price.longContextThreshold
+    && promptTokens > price.longContextThreshold
   const inputPrice = longContext ? price.longInput : price.input
   const cachedInputPrice = longContext ? price.longCachedInput : price.cachedInput
   const outputPrice = longContext ? price.longOutput : price.output
   const base = (
-    (row.cacheHit / 1_000_000) * cachedInputPrice
-    + (row.cacheMiss / 1_000_000) * inputPrice
-    + (row.output / 1_000_000) * outputPrice
+    (cacheHit / 1_000_000) * cachedInputPrice
+    // Cache writes are billed as fresh input. A provider-specific write
+    // premium is not modeled, so writes join the uncached bucket at the
+    // input price.
+    + ((cacheMiss + cacheWrite) / 1_000_000) * inputPrice
+    + (token(row.output) / 1_000_000) * outputPrice
   )
   return base * (isPeakPrice(price, row.time) ? Math.max(1, price.peakMultiplier) : 1)
 }
@@ -1043,6 +1053,7 @@ function emptyCurrencyTotals() {
     inputTokens: 0,
     cacheHitTokens: 0,
     cacheMissTokens: 0,
+    cacheWriteTokens: 0,
     outputTokens: 0,
     reasoningTokens: 0,
   }
@@ -1054,6 +1065,7 @@ function emptyEstimateBucket() {
     inputTokens: 0,
     cacheHitTokens: 0,
     cacheMissTokens: 0,
+    cacheWriteTokens: 0,
     outputTokens: 0,
     reasoningTokens: 0,
     peakRequests: 0,
@@ -1069,6 +1081,7 @@ function addEstimateRow(bucket, row, price) {
   bucket.inputTokens += token(row.input)
   bucket.cacheHitTokens += token(row.cacheHit)
   bucket.cacheMissTokens += token(row.cacheMiss)
+  bucket.cacheWriteTokens += token(row.cacheWrite)
   bucket.outputTokens += token(row.output)
   bucket.reasoningTokens += token(row.reasoning)
   if (isPeakTime(row.time)) bucket.peakRequests += 1
@@ -1086,6 +1099,7 @@ function addEstimateRow(bucket, row, price) {
   totals.inputTokens += token(row.input)
   totals.cacheHitTokens += token(row.cacheHit)
   totals.cacheMissTokens += token(row.cacheMiss)
+  totals.cacheWriteTokens += token(row.cacheWrite)
   totals.outputTokens += token(row.output)
   totals.reasoningTokens += token(row.reasoning)
   bucket.currencies[currency] = totals
@@ -1098,6 +1112,7 @@ function finalizeCurrencyTotals(totals) {
     inputTokens: totals.inputTokens,
     cacheHitTokens: totals.cacheHitTokens,
     cacheMissTokens: totals.cacheMissTokens,
+    cacheWriteTokens: totals.cacheWriteTokens,
     outputTokens: totals.outputTokens,
     reasoningTokens: totals.reasoningTokens,
   }
@@ -1114,6 +1129,7 @@ function finalizeEstimateBucket(provider, bucket) {
     inputTokens: bucket.inputTokens,
     cacheHitTokens: bucket.cacheHitTokens,
     cacheMissTokens: bucket.cacheMissTokens,
+    cacheWriteTokens: bucket.cacheWriteTokens,
     outputTokens: bucket.outputTokens,
     reasoningTokens: bucket.reasoningTokens,
     peakRequests: bucket.peakRequests,
@@ -1129,6 +1145,7 @@ function mergeEstimate(target, bucket) {
   target.inputTokens += bucket.inputTokens
   target.cacheHitTokens += bucket.cacheHitTokens
   target.cacheMissTokens += bucket.cacheMissTokens
+  target.cacheWriteTokens += bucket.cacheWriteTokens
   target.outputTokens += bucket.outputTokens
   target.reasoningTokens += bucket.reasoningTokens
   target.peakRequests += bucket.peakRequests
@@ -1142,6 +1159,7 @@ function mergeEstimate(target, bucket) {
     next.inputTokens += totals.inputTokens
     next.cacheHitTokens += totals.cacheHitTokens
     next.cacheMissTokens += totals.cacheMissTokens
+    next.cacheWriteTokens += totals.cacheWriteTokens
     next.outputTokens += totals.outputTokens
     next.reasoningTokens += totals.reasoningTokens
     target.currencies[currency] = next
@@ -1158,6 +1176,7 @@ function finalizeMergedEstimate(bucket) {
     inputTokens: bucket.inputTokens,
     cacheHitTokens: bucket.cacheHitTokens,
     cacheMissTokens: bucket.cacheMissTokens,
+    cacheWriteTokens: bucket.cacheWriteTokens,
     outputTokens: bucket.outputTokens,
     reasoningTokens: bucket.reasoningTokens,
     peakRequests: bucket.peakRequests,
@@ -1250,8 +1269,8 @@ export function computeEstimates(rows, now, pricing = {}, sourceFor = null) {
 /** DeepSeek-only compatibility shape used by the focused spend card. */
 export function computeSpend(rows, now, pricing = {}, sourceFor = null) {
   const estimates = computeEstimates(rows, now, pricing, sourceFor)
-  const account = estimates.bySource.deepseekAccount || { currencies: {}, requests: 0, inputTokens: 0, cacheHitTokens: 0, cacheMissTokens: 0, outputTokens: 0, peakRequests: 0, offPeakRequests: 0, pricedRequests: 0, unpricedRequests: 0 }
-  const key = estimates.bySource.deepseekKey || { currencies: {}, requests: 0, inputTokens: 0, cacheHitTokens: 0, cacheMissTokens: 0, outputTokens: 0, peakRequests: 0, offPeakRequests: 0, pricedRequests: 0, unpricedRequests: 0 }
+  const account = estimates.bySource.deepseekAccount || { currencies: {}, requests: 0, inputTokens: 0, cacheHitTokens: 0, cacheMissTokens: 0, cacheWriteTokens: 0, outputTokens: 0, peakRequests: 0, offPeakRequests: 0, pricedRequests: 0, unpricedRequests: 0 }
+  const key = estimates.bySource.deepseekKey || { currencies: {}, requests: 0, inputTokens: 0, cacheHitTokens: 0, cacheMissTokens: 0, cacheWriteTokens: 0, outputTokens: 0, peakRequests: 0, offPeakRequests: 0, pricedRequests: 0, unpricedRequests: 0 }
   const cny = (source) => source.currencies.CNY || emptyCurrencyTotals()
   const a = cny(account)
   const k = cny(key)
@@ -1261,6 +1280,7 @@ export function computeSpend(rows, now, pricing = {}, sourceFor = null) {
     inputTokens: account.inputTokens + key.inputTokens,
     cacheHitTokens: account.cacheHitTokens + key.cacheHitTokens,
     cacheMissTokens: account.cacheMissTokens + key.cacheMissTokens,
+    cacheWriteTokens: account.cacheWriteTokens + key.cacheWriteTokens,
     outputTokens: account.outputTokens + key.outputTokens,
     peakRequests: account.peakRequests + key.peakRequests,
     offPeakRequests: account.offPeakRequests + key.offPeakRequests,
@@ -1280,7 +1300,7 @@ export function computeSpend(rows, now, pricing = {}, sourceFor = null) {
     bySource: {
       deepseekAccount: flatten(account),
       deepseekKey: flatten(key),
-      other: flatten({ currencies: {}, requests: 0, inputTokens: 0, cacheHitTokens: 0, cacheMissTokens: 0, outputTokens: 0, peakRequests: 0, offPeakRequests: 0, pricedRequests: 0, unpricedRequests: 0 }),
+      other: flatten({ currencies: {}, requests: 0, inputTokens: 0, cacheHitTokens: 0, cacheMissTokens: 0, cacheWriteTokens: 0, outputTokens: 0, peakRequests: 0, offPeakRequests: 0, pricedRequests: 0, unpricedRequests: 0 }),
     },
     pricing: estimates.pricing,
     warnings: estimates.warnings,
@@ -1335,17 +1355,23 @@ export function foldSessionEvents(sessionId, events) {
     const finalModel = model || headerModel
     if (finalProvider === null && finalModel === null) continue
 
-    const input = token(usage.inputTokens)
-    const cacheHit = Math.min(token(usage.cacheReadTokens), input)
+    // DSH's TokenUsage counts are disjoint: `inputTokens` is uncached input
+    // only, and cached prompt tokens are reported separately as cache reads
+    // and cache writes. The row keeps the prompt total in `input` plus the
+    // split the pricer needs; never subtract a cache bucket from another.
+    const cacheMiss = token(usage.inputTokens)
+    const cacheHit = token(usage.cacheReadTokens)
+    const cacheWrite = token(usage.cacheWriteTokens)
     rows.push({
       sessionId,
       seq: typeof event.seq === 'number' ? event.seq : 0,
       time: typeof event.time === 'number' ? event.time : Date.now(),
       provider: finalProvider,
       model: finalModel,
-      input,
+      input: cacheMiss + cacheHit + cacheWrite,
       cacheHit,
-      cacheMiss: Math.max(0, input - cacheHit),
+      cacheMiss,
+      cacheWrite,
       output: token(usage.outputTokens),
       reasoning: token(usage.reasoningTokens),
     })
@@ -1359,6 +1385,7 @@ function emptyUsage() {
     inputTokens: 0,
     cacheHitTokens: 0,
     cacheMissTokens: 0,
+    cacheWriteTokens: 0,
     outputTokens: 0,
     reasoningTokens: 0,
     models: {},
@@ -1370,13 +1397,14 @@ function addUsage(target, row) {
   target.inputTokens += token(row.input)
   target.cacheHitTokens += token(row.cacheHit)
   target.cacheMissTokens += token(row.cacheMiss)
+  target.cacheWriteTokens += token(row.cacheWrite)
   target.outputTokens += token(row.output)
   target.reasoningTokens += token(row.reasoning)
 }
 
 function addModelUsage(target, model, row) {
   const key = typeof model === 'string' && model !== '' ? model : 'unknown'
-  const usage = target.models[key] || { requests: 0, inputTokens: 0, cacheHitTokens: 0, cacheMissTokens: 0, outputTokens: 0, reasoningTokens: 0 }
+  const usage = target.models[key] || { requests: 0, inputTokens: 0, cacheHitTokens: 0, cacheMissTokens: 0, cacheWriteTokens: 0, outputTokens: 0, reasoningTokens: 0 }
   addUsage(usage, row)
   target.models[key] = usage
 }
@@ -1421,14 +1449,16 @@ function usageForSource(usage, sourceId, catalog) {
     total.inputTokens += token(row.inputTokens)
     total.cacheHitTokens += token(row.cacheHitTokens)
     total.cacheMissTokens += token(row.cacheMissTokens)
+    total.cacheWriteTokens += token(row.cacheWriteTokens)
     total.outputTokens += token(row.outputTokens)
     total.reasoningTokens += token(row.reasoningTokens)
     for (const [model, modelUsage] of Object.entries(isObject(row.models) ? row.models : {})) {
-      const target = total.models[model] || { requests: 0, inputTokens: 0, cacheHitTokens: 0, cacheMissTokens: 0, outputTokens: 0, reasoningTokens: 0 }
+      const target = total.models[model] || { requests: 0, inputTokens: 0, cacheHitTokens: 0, cacheMissTokens: 0, cacheWriteTokens: 0, outputTokens: 0, reasoningTokens: 0 }
       target.requests += token(modelUsage.requests)
       target.inputTokens += token(modelUsage.inputTokens)
       target.cacheHitTokens += token(modelUsage.cacheHitTokens)
       target.cacheMissTokens += token(modelUsage.cacheMissTokens)
+      target.cacheWriteTokens += token(modelUsage.cacheWriteTokens)
       target.outputTokens += token(modelUsage.outputTokens)
       target.reasoningTokens += token(modelUsage.reasoningTokens)
       total.models[model] = target

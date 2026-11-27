@@ -208,9 +208,10 @@ test('session folding keeps every provider for quota and token surfaces', () => 
     time: 2_000,
     provider: 'deepseek-account',
     model: 'deepseek-flash',
-    input: 1_000,
+    input: 1_400,
     cacheHit: 400,
-    cacheMiss: 600,
+    cacheMiss: 1_000,
+    cacheWrite: 0,
     output: 200,
     reasoning: 0,
   })
@@ -218,7 +219,79 @@ test('session folding keeps every provider for quota and token surfaces', () => 
   assert.equal(rows[1].output, 9_999)
   assert.equal(rows[2].seq, 4)
   assert.equal(rows[2].cacheHit, 100)
-  assert.equal(rows[2].cacheMiss, 400)
+  assert.equal(rows[2].cacheMiss, 500)
+})
+
+test('prompt buckets stay disjoint instead of subtracting cache from input', () => {
+  const now = Date.UTC(2026, 10, 9, 4, 0, 0) // Beijing 12:00, off-peak.
+  const rows = foldSessionEvents('s1', [{
+    type: 'assistant/message',
+    seq: 1,
+    time: now,
+    data: {
+      message: { source: { kind: 'model', provider: 'deepseek-official', model: 'deepseek-flash' } },
+      // DSH's inputTokens is uncached input only; cache reads are separate.
+      usage: { inputTokens: 1_000, outputTokens: 10, cacheReadTokens: 4_000 },
+    },
+  }])
+  // 1,000 uncached + 4,000 cache-read tokens must stay 1,000 uncached and
+  // 4,000 cached, never 0 uncached and 1,000 cached.
+  assert.deepEqual(rows[0], {
+    sessionId: 's1',
+    seq: 1,
+    time: now,
+    provider: 'deepseek-official',
+    model: 'deepseek-flash',
+    input: 5_000,
+    cacheHit: 4_000,
+    cacheMiss: 1_000,
+    cacheWrite: 0,
+    output: 10,
+    reasoning: 0,
+  })
+
+  // Cache writes are a third disjoint bucket and still part of the prompt.
+  const write = foldSessionEvents('s2', [{
+    type: 'assistant/message',
+    seq: 1,
+    time: now,
+    data: {
+      message: { source: { kind: 'model', provider: 'deepseek-official', model: 'deepseek-flash' } },
+      usage: { inputTokens: 1_000, outputTokens: 0, cacheReadTokens: 2_000, cacheWriteTokens: 3_000 },
+    },
+  }])[0]
+  assert.equal(write.input, 6_000)
+  assert.equal(write.cacheMiss, 1_000)
+  assert.equal(write.cacheHit, 2_000)
+  assert.equal(write.cacheWrite, 3_000)
+
+  const usage = computeUsage([write], now)
+  assert.equal(usage.byProvider['deepseek-official'].cacheWriteTokens, 3_000)
+
+  // Writes are billed as fresh input: 2,000 reads at 0.02 plus 1,000 uncached
+  // and 3,000 written at 1 CNY per 1M tokens.
+  const estimates = computeEstimates([write], now)
+  assert.equal(estimates.byProvider['deepseek-official'].cacheWriteTokens, 3_000)
+  assert.equal(estimates.byProvider['deepseek-official'].currencies.CNY.cost, 0.00404)
+})
+
+test('the long-context tier uses the sum of every prompt bucket', () => {
+  const now = Date.UTC(2026, 10, 9, 4, 0, 0) // Beijing 12:00, off-peak.
+  const pricing = normalizeConfig({}).pricing
+  const rows = foldSessionEvents('s1', [{
+    type: 'assistant/message',
+    seq: 1,
+    time: now,
+    data: {
+      message: { source: { kind: 'model', provider: 'openai', model: 'gpt-5.6-sol' } },
+      // 272,001 prompt tokens in total, but only 150,000 uncached.
+      usage: { inputTokens: 150_000, outputTokens: 100_000, cacheReadTokens: 121_001, cacheWriteTokens: 1_000 },
+    },
+  }])
+  const estimates = computeEstimates(rows, now, pricing)
+  // Long tier: 150,000 * $8 + 121,001 * $0.8 + 1,000 * $8 + 100,000 * $30,
+  // per 1M tokens.
+  assert.equal(estimates.byProvider.openai.currencies.USD.cost, 4.304801)
 })
 
 test('usage aggregation covers every provider without pricing it', () => {
