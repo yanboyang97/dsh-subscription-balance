@@ -116,12 +116,17 @@ window.__ModuleLoader__.load({
       'spend.codingPlan': 'Coding Plan subscriptions are quota-based and are not included in monetary estimates.',
       'spend.tables': 'Configured price tables',
       'spend.tablesHint': 'Each provider is priced in its own currency; no FX conversion is applied.',
-      'spend.openaiNote': 'OpenAI standard tier; requests above 272K input tokens use long-context prices. gpt-5.6-sol promotional pricing is reflected through 2026-11-30. Cache-write premiums and Batch/Flex/Fast/Ultrafast tiers are not modeled.',
+      'spend.openaiNote': 'OpenAI standard tier; requests whose prompt (uncached input plus cache reads and writes) exceeds 272K tokens use long-context prices. gpt-5.6-sol promotional pricing is reflected through 2026-11-30. Cache-write premiums and Batch/Flex/Fast/Ultrafast tiers are not modeled.',
       'spend.currencyNote': 'Currencies are kept separate.',
       'spend.requests': '{n} requests',
       'spend.tokens': '{n} tokens',
       'spend.requestsLabel': 'Requests',
       'spend.tokensLabel': 'Tokens',
+      'spend.breakdown': 'Token breakdown',
+      'spend.uncachedLabel': 'Uncached input',
+      'spend.cacheReadLabel': 'Cache read',
+      'spend.cacheWriteLabel': 'Cache write',
+      'spend.outputLabel': 'Output',
       'spend.pricedLabel': 'Priced',
       'spend.unpricedLabel': 'Unpriced',
       'spend.peakLabel': 'Peak requests',
@@ -255,6 +260,7 @@ window.__ModuleLoader__.load({
       'method.kimi': 'Kimi Code quota comes from the provider’s usage endpoint. Every window it returns is shown; percentages and reset times are never estimated.',
       'method.balance': 'DeepSeek account and API-key balances come from official endpoints and keep the provider’s original wallet amounts. The two routes are never mixed.',
       'method.spend': 'Every API provider with a configured price table gets a local estimate. A provider without one shows token counts only. DeepSeek prices include peak/off-peak; Coding Plans are quota-based and are not priced.',
+      'method.tokens': 'Token counts are split into uncached input, cache reads, cache writes, and output. A long-context price tier is chosen from the whole prompt (the first three buckets summed), not from uncached input alone.',
       'method.pricing': 'A remote JSON price source can be checked from the Price table card on this page. Official pricing pages are HTML, so the plugin never scrapes them; manual pricing entries always win.',
       'method.refresh': 'The sidebar chip or Refresh now re-queries immediately. A failed refresh keeps the last successful reading and marks it stale.',
       'method.secret': 'API keys are written only through the Host credential store. This page never reads a value back, and the plugin configuration never contains a key.',
@@ -384,12 +390,17 @@ window.__ModuleLoader__.load({
       'spend.codingPlan': 'Coding Plan 是按额度订阅，不计入金额估算。',
       'spend.tables': '已配置的价格表',
       'spend.tablesHint': '各提供商按自己的币种计价，不做汇率换算。',
-      'spend.openaiNote': 'OpenAI 标准档；输入超过 272K tokens 时使用长上下文价格。gpt-5.6-sol 的促销价反映到 2026-11-30。未建模缓存写入溢价及 Batch/Flex/Fast/Ultrafast 档位。',
+      'spend.openaiNote': 'OpenAI 标准档；完整 prompt（未缓存输入 + 缓存读取 + 缓存写入）超过 272K tokens 时使用长上下文价格。gpt-5.6-sol 的促销价反映到 2026-11-30。未建模缓存写入溢价及 Batch/Flex/Fast/Ultrafast 档位。',
       'spend.currencyNote': '不同币种分开显示。',
       'spend.requests': '{n} 次请求',
       'spend.tokens': '{n} tokens',
       'spend.requestsLabel': '请求',
       'spend.tokensLabel': 'Tokens',
+      'spend.breakdown': 'Token 明细',
+      'spend.uncachedLabel': '未缓存输入',
+      'spend.cacheReadLabel': '缓存读取',
+      'spend.cacheWriteLabel': '缓存写入',
+      'spend.outputLabel': '输出',
       'spend.pricedLabel': '已计价',
       'spend.unpricedLabel': '未计价',
       'spend.peakLabel': '高峰请求',
@@ -523,6 +534,7 @@ window.__ModuleLoader__.load({
       'method.kimi': 'Kimi Code 额度来自服务商接口，按接口返回的全部窗口展示；比例和重置时间不做估算。',
       'method.balance': 'DeepSeek 账户与 API Key 余额来自官方接口，保留钱包原始金额；两条路线不会混在一起。',
       'method.spend': '每个配置了价格表的 API 提供商都会得到本机估算；没有价格表的只显示 token 用量。DeepSeek 价格含峰谷规则；Coding Plan 按额度订阅，不计金额。',
+      'method.tokens': 'Token 用量分为未缓存输入、缓存读取、缓存写入和输出四项；长上下文价档按完整 prompt（前三项之和）判断，而不是只看未缓存输入。',
       'method.pricing': '可在本页「价格表」检查远程 JSON 价格源。官方价格页是 HTML，插件不会抓取；手动 pricing 配置始终优先。',
       'method.refresh': '点击侧栏徽标或“刷新”会立即重查；失败时保留上次成功数据并标出过期。',
       'method.secret': 'API Key 只通过宿主凭据存储写入；页面不会读回密钥值，插件配置也不会保存密钥。',
@@ -616,6 +628,7 @@ window.__ModuleLoader__.load({
 .dsb-window{border:1px solid var(--dsw-alias-border-l1);border-radius:8px;background:var(--dsw-alias-bg-base);padding:10px 12px;display:flex;flex-direction:column;gap:5px}
 .dsb-window:first-child{margin-top:2px}
 .dsb-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.dsb-token-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px;margin-top:6px}
 .dsb-kv{display:flex;justify-content:space-between;gap:10px;font-size:12px;color:var(--dsw-alias-label-secondary);line-height:1.6}
 .dsb-kv strong{color:var(--dsw-alias-label-primary);font-weight:600;font-variant-numeric:tabular-nums}
 .dsb-catalog-row{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid var(--dsw-alias-border-l1)}
@@ -1391,6 +1404,42 @@ window.__ModuleLoader__.load({
       return `${priced} · ${fmt(tr(t, 'spend.requests'), { n: formatNumber(estimate.requests, locale) })}`
     }
 
+    /**
+     * Normalize the four disjoint token buckets the Host reports. Older or
+     * partial payloads may omit cacheWriteTokens; a missing bucket reads as
+     * zero instead of producing NaN. When cacheMissTokens is absent too, the
+     * uncached count is derived from the prompt total.
+     */
+    function tokenBuckets(usage) {
+      if (!isRecord(usage)) return null
+      const count = (field) => (typeof usage[field] === 'number' && Number.isFinite(usage[field]) ? usage[field] : 0)
+      const prompt = count('inputTokens')
+      const cacheRead = count('cacheHitTokens')
+      const cacheWrite = count('cacheWriteTokens')
+      const output = count('outputTokens')
+      const uncached = typeof usage.cacheMissTokens === 'number' && Number.isFinite(usage.cacheMissTokens)
+        ? usage.cacheMissTokens
+        : Math.max(0, prompt - cacheRead - cacheWrite)
+      if (prompt === 0 && cacheRead === 0 && cacheWrite === 0 && uncached === 0 && output === 0) return null
+      return { uncached, cacheRead, cacheWrite, output }
+    }
+
+    function TokenBreakdown({ usage, t, locale }) {
+      const buckets = tokenBuckets(usage)
+      if (buckets === null) return null
+      const rows = [
+        ['spend.uncachedLabel', buckets.uncached],
+        ['spend.cacheReadLabel', buckets.cacheRead],
+        ['spend.cacheWriteLabel', buckets.cacheWrite],
+        ['spend.outputLabel', buckets.output],
+      ]
+      return h('details', { className: 'dsb-details dsb-token-details' },
+        h('summary', { className: 'dsb-small' }, tr(t, 'spend.breakdown')),
+        h('div', { className: 'dsb-token-grid' }, rows.map(([key, value]) => h('div', { key, className: 'dsb-kv' },
+          h('span', { className: 'dsb-small' }, tr(t, key)),
+          h('strong', { className: 'dsb-small' }, formatNumber(value, locale))))))
+    }
+
     function SpendInline({ estimate, t, locale }) {
       const line = estimateLine(estimate, t, locale)
       return line === null ? null : h('div', { className: 'dsb-small' }, line)
@@ -1588,10 +1637,12 @@ window.__ModuleLoader__.load({
           ? h('div', { className: 'dsb-muted' }, tr(t, 'openai.unconfigured'))
           : null,
         local !== null && local.requests > 0
-          ? h('div', { className: 'dsb-small' }, fmt(tr(t, 'openai.local'), {
-            requests: formatNumber(local.requests, locale),
-            tokens: formatNumber(tokens, locale),
-          }))
+          ? h(React.Fragment, null,
+            h('div', { className: 'dsb-small' }, fmt(tr(t, 'openai.local'), {
+              requests: formatNumber(local.requests, locale),
+              tokens: formatNumber(tokens, locale),
+            })),
+            h(TokenBreakdown, { usage: local, t, locale }))
           : h('div', { className: 'dsb-small' }, tr(t, 'openai.noLocal')),
         h(SpendInline, { estimate: source.estimate, t, locale }),
         h('div', { className: 'dsb-actions' },
@@ -1609,6 +1660,7 @@ window.__ModuleLoader__.load({
             tokens: formatNumber(local.inputTokens + local.outputTokens, locale),
           }))
           : h('div', { className: 'dsb-muted' }, tr(t, 'usage.none')),
+        local !== null && local.requests > 0 ? h(TokenBreakdown, { usage: local, t, locale }) : null,
         models.length > 0
           ? h('div', { style: { display: 'flex', flexDirection: 'column', gap: '4px' } },
             models.map(([model, row]) => h('div', { key: model, className: 'dsb-kv' },
@@ -1775,6 +1827,7 @@ window.__ModuleLoader__.load({
                 h('div', { className: 'dsb-kv' }, h('span', null, tr(t, 'spend.pricedLabel')), h('strong', null, formatNumber(total.pricedRequests, locale))),
                 h('div', { className: 'dsb-kv' }, h('span', null, tr(t, 'spend.unpricedLabel')), h('strong', null, formatNumber(total.unpricedRequests, locale))))
               : null,
+            total !== null && total.requests > 0 ? h(TokenBreakdown, { usage: total, t, locale }) : null,
             total !== null && total.requests === 0 ? h('div', { className: 'dsb-muted' }, tr(t, 'spend.noData')) : null,
             providers.length > 0
               ? h('div', { style: { marginTop: '2px', display: 'flex', flexDirection: 'column', gap: '6px' } },
@@ -2008,6 +2061,7 @@ window.__ModuleLoader__.load({
         h('div', { className: 'dsb-muted' }, tr(t, 'method.kimi')),
         h('div', { className: 'dsb-muted' }, tr(t, 'method.balance')),
         h('div', { className: 'dsb-muted' }, tr(t, 'method.spend')),
+        h('div', { className: 'dsb-muted' }, tr(t, 'method.tokens')),
         h('div', { className: 'dsb-muted' }, tr(t, 'method.pricing')),
         h('div', { className: 'dsb-muted' }, tr(t, 'method.refresh')),
         h('div', { className: 'dsb-small' }, tr(t, 'method.secret')))
@@ -2069,10 +2123,12 @@ window.__ModuleLoader__.load({
       return h(React.Fragment, null,
         h('div', { className: 'dsb-warn' }, tr(t, 'openai.limited')),
         local !== null && local.requests > 0
-          ? h('div', { className: 'dsb-small' }, fmt(tr(t, 'openai.local'), {
-            requests: formatNumber(local.requests, locale),
-            tokens: formatNumber(local.inputTokens + local.outputTokens, locale),
-          }))
+          ? h(React.Fragment, null,
+            h('div', { className: 'dsb-small' }, fmt(tr(t, 'openai.local'), {
+              requests: formatNumber(local.requests, locale),
+              tokens: formatNumber(local.inputTokens + local.outputTokens, locale),
+            })),
+            h(TokenBreakdown, { usage: local, t, locale }))
           : h('div', { className: 'dsb-small' }, tr(t, 'openai.noLocal')))
     }
 

@@ -3,7 +3,7 @@ import { EventEmitter } from 'node:events'
 import http from 'node:http'
 import test from 'node:test'
 
-import { apply } from '../index.js'
+import { apply, PLUGIN_VERSION } from '../index.js'
 
 function startPriceServer(document) {
   return new Promise((resolve) => {
@@ -126,6 +126,12 @@ test('the Host reads an added provider and a remote price source end to end', as
     const status = await call(routes.get('/dsh-subscription-balance/status.json').handler)
     assert.equal(status.status, 200)
     const payload = status.body
+
+    // The status payload reports the package version, never a release literal.
+    assert.equal(payload.meta.version, PLUGIN_VERSION)
+    // The price table keeps its own version (built-in or remote) and must not
+    // follow the plugin version.
+    assert.notEqual(payload.meta.priceVersion, PLUGIN_VERSION)
 
     const entry = payload.catalog.providers.find((provider) => provider.provider === 'acme-gateway')
     assert.ok(entry !== undefined)

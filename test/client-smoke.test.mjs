@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import test from 'node:test'
+
+const PACKAGE = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
 
 const payload = {
   ok: true,
@@ -131,19 +134,20 @@ const payload = {
       keyRef: 'OPENAI_API_KEY',
       adminKeyRef: 'OPENAI_ADMIN_KEY',
       keySource: 'file',
-      localUsage: { requests: 12, inputTokens: 45000, cacheHitTokens: 1000, cacheMissTokens: 44000, outputTokens: 5000, reasoningTokens: 0 },
+      localUsage: { requests: 12, inputTokens: 47000, cacheHitTokens: 1000, cacheMissTokens: 44000, cacheWriteTokens: 2000, outputTokens: 5000, reasoningTokens: 0 },
       estimate: {
         requests: 12,
-        inputTokens: 45000,
+        inputTokens: 47000,
         cacheHitTokens: 1000,
         cacheMissTokens: 44000,
+        cacheWriteTokens: 2000,
         outputTokens: 5000,
         reasoningTokens: 0,
         peakRequests: 12,
         offPeakRequests: 0,
         pricedRequests: 12,
         unpricedRequests: 0,
-        currencies: { USD: { cost: 0.225, requests: 12, inputTokens: 45000, cacheHitTokens: 1000, cacheMissTokens: 44000, outputTokens: 5000, reasoningTokens: 0 } },
+        currencies: { USD: { cost: 0.225, requests: 12, inputTokens: 47000, cacheHitTokens: 1000, cacheMissTokens: 44000, cacheWriteTokens: 2000, outputTokens: 5000, reasoningTokens: 0 } },
       },
       id: 'openai',
       family: 'openai',
@@ -168,13 +172,14 @@ const payload = {
       models: [{ id: 'qwen3', name: 'Qwen 3', contextWindow: 131072 }],
       localUsage: {
         requests: 3,
-        inputTokens: 1_200,
+        inputTokens: 1_250,
         cacheHitTokens: 200,
         cacheMissTokens: 1_000,
+        cacheWriteTokens: 50,
         outputTokens: 300,
         reasoningTokens: 0,
         models: {
-          qwen3: { requests: 3, inputTokens: 1_200, cacheHitTokens: 200, cacheMissTokens: 1_000, outputTokens: 300, reasoningTokens: 0 },
+          qwen3: { requests: 3, inputTokens: 1_250, cacheHitTokens: 200, cacheMissTokens: 1_000, cacheWriteTokens: 50, outputTokens: 300, reasoningTokens: 0 },
         },
       },
       estimate: null,
@@ -219,7 +224,7 @@ const payload = {
     scan: { status: 'idle', lastScanAt: 1_794_202_615_902, scannedSessions: 9, errors: 0 },
   },
   meta: {
-    version: '1.6.0', refreshSeconds: 60, priceVersion: '2026-11-09',
+    version: PACKAGE.version, refreshSeconds: 60, priceVersion: '2026-11-09',
     pricingUrl: 'https://api-docs.deepseek.com/zh-cn/quick_start/pricing',
     usageUrl: 'https://platform.deepseek.com/usage',
     topUpUrl: 'https://platform.deepseek.com/top_up',
@@ -253,6 +258,7 @@ const payload = {
     period: { peak: false },
     total: {
       requests: 200, inputTokens: 556624, cacheHitTokens: 490173, cacheMissTokens: 66451,
+      cacheWriteTokens: 0,
       outputTokens: 292123, reasoningTokens: 0, peakRequests: 106, offPeakRequests: 94,
       pricedRequests: 200, unpricedRequests: 0,
       currencies: {
@@ -274,10 +280,10 @@ const payload = {
         currencies: { CNY: { cost: 1.261279, requests: 106, inputTokens: 150556, cacheHitTokens: 146013, cacheMissTokens: 4543, outputTokens: 155794, reasoningTokens: 0 } },
       },
       openai: {
-        provider: 'openai', requests: 12, inputTokens: 45000, cacheHitTokens: 1000,
-        cacheMissTokens: 44000, outputTokens: 5000, reasoningTokens: 0, peakRequests: 12,
+        provider: 'openai', requests: 12, inputTokens: 47000, cacheHitTokens: 1000,
+        cacheMissTokens: 44000, cacheWriteTokens: 2000, outputTokens: 5000, reasoningTokens: 0, peakRequests: 12,
         offPeakRequests: 0, pricedRequests: 12, unpricedRequests: 0,
-        currencies: { USD: { cost: 0.225, requests: 12, inputTokens: 45000, cacheHitTokens: 1000, cacheMissTokens: 44000, outputTokens: 5000, reasoningTokens: 0 } },
+        currencies: { USD: { cost: 0.225, requests: 12, inputTokens: 47000, cacheHitTokens: 1000, cacheMissTokens: 44000, cacheWriteTokens: 2000, outputTokens: 5000, reasoningTokens: 0 } },
       },
     },
     bySource: {
@@ -294,10 +300,10 @@ const payload = {
         currencies: { CNY: { cost: 1.261279, requests: 106, inputTokens: 150556, cacheHitTokens: 146013, cacheMissTokens: 4543, outputTokens: 155794, reasoningTokens: 0 } },
       },
       openai: {
-        requests: 12, inputTokens: 45000, cacheHitTokens: 1000, cacheMissTokens: 44000,
-        outputTokens: 5000, reasoningTokens: 0, peakRequests: 12, offPeakRequests: 0,
+        requests: 12, inputTokens: 47000, cacheHitTokens: 1000, cacheMissTokens: 44000,
+        cacheWriteTokens: 2000, outputTokens: 5000, reasoningTokens: 0, peakRequests: 12, offPeakRequests: 0,
         pricedRequests: 12, unpricedRequests: 0,
-        currencies: { USD: { cost: 0.225, requests: 12, inputTokens: 45000, cacheHitTokens: 1000, cacheMissTokens: 44000, outputTokens: 5000, reasoningTokens: 0 } },
+        currencies: { USD: { cost: 0.225, requests: 12, inputTokens: 47000, cacheHitTokens: 1000, cacheMissTokens: 44000, cacheWriteTokens: 2000, outputTokens: 5000, reasoningTokens: 0 } },
       },
     },
     pricing: {
@@ -574,15 +580,50 @@ test('browser half renders the sidebar chip, popover, and settings page without 
       'cred.openaiAdminLabel', 'cred.openaiAdminNeed', 'cred.openaiAdminConsole',
       'cred.configure', 'cred.update', 'cred.save', 'cred.storageHint',
       'cred.error.INVALID_CREDENTIAL_VALUE',
+      'spend.breakdown', 'spend.uncachedLabel', 'spend.cacheReadLabel',
+      'spend.cacheWriteLabel', 'spend.outputLabel', 'method.tokens',
     ]) {
       assert.equal(typeof dictionaries[locale][key], 'string', `${locale} is missing ${key}`)
     }
   }
+  assert.match(dictionaries.en['spend.openaiNote'], /272K tokens/)
+  assert.match(dictionaries.en['spend.openaiNote'], /prompt/)
+  assert.match(dictionaries.zh['spend.openaiNote'], /272K tokens/)
+  assert.match(dictionaries.zh['spend.openaiNote'], /完整 prompt/)
 
   // Every credential target exposed by the Host gets its own form. Flip all
   // three sources to "missing" and assert the generic cards render entries too.
   const settingsStore = settings.registration.options.inject().store
   assert.ok(settingsStore !== undefined)
+
+  // The local-usage and estimate cards expose the four disjoint buckets in a
+  // collapsible detail, including the payload's cache-write count.
+  const openaiBreakdown = findNode(settingsTree, (node) => (
+    node?.type === 'details'
+    && String(node?.props?.className || '').includes('dsb-token-details')
+    && flatten(node).join(' ').includes('2,000')
+  ))
+  assert.ok(openaiBreakdown !== null)
+  const openaiBreakdownText = flatten(openaiBreakdown).join(' ')
+  for (const label of ['Token 明细', '未缓存输入', '缓存读取', '缓存写入', '输出']) {
+    assert.match(openaiBreakdownText, new RegExp(label))
+  }
+  assert.match(openaiBreakdownText, /44,000/)
+  assert.match(openaiBreakdownText, /1,000/)
+  assert.match(openaiBreakdownText, /5,000/)
+
+  // Older payloads without cacheWriteTokens still render a zero bucket.
+  const legacy = structuredClone(payload)
+  delete legacy.estimates.total.cacheWriteTokens
+  settingsStore.update({ payload: legacy })
+  const legacyTree = settings.registration.component({ close() {} })
+  const legacyBreakdown = findNode(legacyTree, (node) => (
+    node?.type === 'details'
+    && String(node?.props?.className || '').includes('dsb-token-details')
+    && flatten(node).join(' ').includes('490,173')
+  ))
+  assert.ok(legacyBreakdown !== null)
+  assert.match(flatten(legacyBreakdown).join(' '), /缓存写入 0/)
   const missing = structuredClone(payload)
   missing.sources.kimi.status = 'unconfigured'
   missing.sources.kimi.error = { code: 'NO_API_KEY', detail: 'KIMI_CODING_API_KEY' }
@@ -617,6 +658,13 @@ test('browser half renders the sidebar chip, popover, and settings page without 
   assert.ok(iconTree !== null)
 
   activeLocale = 'en'
+  const englishSettingsTree = settings.registration.component({ close() {} })
+  const englishSettingsText = flatten(englishSettingsTree).join(' ')
+  for (const label of ['Token breakdown', 'Uncached input', 'Cache read', 'Cache write', 'Output']) {
+    assert.match(englishSettingsText, new RegExp(label))
+  }
+  assert.match(englishSettingsText, /272K tokens/)
+  assert.match(englishSettingsText, /whole prompt/)
   const englishTree = chip.registration.component({ wide: false })
   assert.match(flatten(englishTree).join(' '), /13\.98/)
 

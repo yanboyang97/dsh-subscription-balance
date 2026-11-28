@@ -21,6 +21,8 @@
  * with the exact balance.
  */
 
+import { readFileSync } from 'node:fs'
+
 const ROUTE = '/dsh-subscription-balance'
 const PACKAGE_NAME = 'dsh-subscription-balance'
 /** Pre-rename package name, still accepted so an existing profile config keeps working. */
@@ -28,7 +30,23 @@ const LEGACY_PACKAGE_NAME = '@local/dsh-subscription-balance'
 const CONFIG_BODY_LIMIT = 256 * 1024
 const FETCH_TIMEOUT_MS = 15_000
 const ACCOUNT_TIMEOUT_MS = 15_000
-const PRICE_VERSION = '2026-11-09'
+export const PRICE_VERSION = '2026-11-09'
+
+/**
+ * The package manifest is the only source of the runtime version. Reading it
+ * here keeps the status payload in step with package.json, so a release cannot
+ * leave a second literal behind.
+ */
+function readPackageVersion() {
+  try {
+    const manifest = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'))
+    return typeof manifest.version === 'string' && manifest.version !== '' ? manifest.version : '0.0.0'
+  } catch {
+    return '0.0.0'
+  }
+}
+
+export const PLUGIN_VERSION = readPackageVersion()
 const PRICING_URL = 'https://api-docs.deepseek.com/zh-cn/quick_start/pricing'
 const PLATFORM_USAGE_URL = 'https://platform.deepseek.com/usage'
 const PLATFORM_TOPUP_URL = 'https://platform.deepseek.com/top_up'
@@ -2436,7 +2454,7 @@ export function apply(ctx, rawConfig) {
       estimates,
       localUsage: usage.byProvider,
       meta: {
-        version: '1.6.0',
+        version: PLUGIN_VERSION,
         refreshSeconds: config.refreshSeconds,
         priceVersion: pricingMeta().version,
         priceSource: pricingMeta().source,

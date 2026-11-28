@@ -45,7 +45,7 @@
   ],
   "scripts": {
     "check": "node --check index.js && node --check client.js",
-    "test": "node --test --test-isolation=none test/core.test.mjs test/client-smoke.test.mjs test/host-integration.test.mjs test/config-affordance.test.mjs"
+    "test": "node --test --test-isolation=none test/core.test.mjs test/client-smoke.test.mjs test/host-integration.test.mjs test/config-affordance.test.mjs test/release-consistency.test.mjs"
   },
   "dsh": {
     "bundle": {

@@ -4,6 +4,27 @@ All notable changes to this plugin are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Added
+
+- The local-usage and spend-estimate cards expose a collapsible **Token
+  breakdown** with uncached input, cache reads, cache writes, and output. Older
+  payloads without `cacheWriteTokens` render that bucket as zero.
+- `test/release-consistency.test.mjs` keeps the runtime version, `package.json`,
+  market index, changelog, and tarball example in step.
+
+### Changed
+
+- The billing notes state that the long-context tier is chosen from the full
+  prompt (uncached input plus cache reads and writes).
+
+### Fixed
+
+- The status payload reports the version read from `package.json` instead of a
+  hard-coded `1.6.0` literal.
+- The README tarball example names the current package version.
+
 ## 1.6.1 — 2026-11-27
 
 ### Fixed

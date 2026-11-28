@@ -143,7 +143,9 @@ input only, and cache reads and cache writes are reported separately, as
 disjoint counts. The plugin records the three buckets separately, uses their sum
 as the request's prompt size for the long-context price boundary, prices cache
 reads at `cachedInput`, and bills cache writes at the normal `input` price. A
-provider-specific cache-write premium is not modeled.
+provider-specific cache-write premium is not modeled. The local-usage and
+spend-estimate cards show this split in a collapsible **Token breakdown**; a
+payload that predates `cacheWriteTokens` renders that bucket as zero.
 
 ## Provider-neutral estimates
 
@@ -392,7 +394,7 @@ then lists `dsh-subscription-balance`.
 
 ```sh
 npm pack
-dsh plugin add ./dsh-subscription-balance-1.6.0.tgz
+dsh plugin add ./dsh-subscription-balance-1.6.1.tgz
 ```
 
 ## Privacy and security
@@ -461,7 +463,7 @@ dsh plugin add ./dsh-subscription-balance-1.6.0.tgz
 ## Verification
 
 ```sh
-npm test          # node --check plus the four test files
+npm test          # node --check plus the five test files
 npm pack --dry-run
 ```
 
@@ -473,11 +475,12 @@ validation and precedence, the profile config-editor write path,
 credential-target coverage and write validation, the credential-store write
 route, provider-neutral pricing/estimates, OpenAI short/long-context tiers
 (including a prompt total assembled from separate buckets), price/peak math,
-active source selection, HTTP route admission (Connection policy and the
-same-origin fallback), and client rendering of the chip, panel, Settings page,
-credential entries, OpenAI card, generic usage card, price-table card (including
-the in-place editor), catalog, estimate card, and current-conversation
-resolution.
+active source selection, release-version consistency (package, runtime, market
+index, changelog, and install docs), HTTP route admission (Connection policy and
+the same-origin fallback), and client rendering of the chip, panel, Settings
+page, credential entries, OpenAI card, generic usage card, token-breakdown
+details, price-table card (including the in-place editor), catalog, estimate
+card, and current-conversation resolution.
 
 ## Release
 
