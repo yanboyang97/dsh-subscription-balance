@@ -394,7 +394,7 @@ then lists `dsh-subscription-balance`.
 
 ```sh
 npm pack
-dsh plugin add ./dsh-subscription-balance-1.6.1.tgz
+dsh plugin add ./dsh-subscription-balance-1.6.2.tgz
 ```
 
 ## Privacy and security
@@ -494,14 +494,14 @@ npm publish --access public
 Then tag and push the repository:
 
 ```sh
-git tag v1.6.1
+git tag v1.6.2
 git push origin main --tags
 ```
 
 To list the release in a plugin market, add `dsh-subscription-balance` to the
 index generator's input, publish the generated `index.json` with its `icons/`
 directory, and point **Plugins → Discover → Add index** at it. The market
-installs `dsh-subscription-balance@1.6.1` after checking `engines.dsh`.
+installs `dsh-subscription-balance@1.6.2` after checking `engines.dsh`.
 
 ## License
 
